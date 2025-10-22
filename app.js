@@ -6,6 +6,9 @@ let animationId = null;
 let electronGroups = [];
 let autoRotate = true;
 let animationPaused = false;
+let THREE_NS = null;
+let OrbitControlsClass = null;
+let threeLoaderPromise = null;
 
 const BADGES = [
   {
