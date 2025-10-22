@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Element Quest - Periodic Table Adventures</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/OrbitControls.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" defer></script>
+  <script src="data/elements.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="Element Quest" class="logo" />
+        <div>
+          <h1>Element Quest</h1>
+          <p class="tagline">Master the periodic table one quest at a time</p>
+        </div>
+      </div>
+      <nav class="user-stats">
+        <div class="stat-card">
+          <span class="label">🔥 Streak</span>
+          <span class="value" id="streak-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="label">⭐ Level</span>
+          <span class="value" id="level-value">1</span>
+        </div>
+        <div class="stat-card">
+          <span class="label">🏆 XP</span>
+          <span class="value" id="xp-value">0</span>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <h2>Gamify your chemistry journey</h2>
+          <p>
+            Unlock achievements, maintain your learning streak, and dive into interactive 3D atoms.
+            Element Quest transforms the periodic table into your personal chemistry adventure.
+          </p>
+          <div class="hero-actions">
+            <button class="primary" id="start-quiz">Start Daily Quiz</button>
+            <button class="secondary" id="resume-learning">Resume Learning</button>
+          </div>
+        </div>
+        <div class="hero-preview" id="hero-preview">
+          <div class="floating-card">
+            <h3>Today's Goal</h3>
+            <p>Review 3 elements and ace a quick quiz to keep your streak alive.</p>
+            <div class="progress">
+              <div class="progress-bar" id="daily-progress"></div>
+            </div>
+            <small id="goal-progress-text"></small>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-section">
+        <div class="section-heading">
+          <h2>Interactive Periodic Table</h2>
+          <p>Hover or tap an element to preview. Click for detailed 3D exploration.</p>
+        </div>
+        <div class="table-wrapper" id="table-wrapper">
+          <div class="periodic-table" id="periodic-table"></div>
+          <aside class="element-preview" id="element-preview">
+            <h3 id="preview-name">Select an element</h3>
+            <p id="preview-summary">Hover or tap an element to see a quick overview and start your quest.</p>
+            <ul class="preview-meta" id="preview-meta"></ul>
+          </aside>
+        </div>
+      </section>
+
+      <section class="quests">
+        <div class="quest-card" id="streak-card">
+          <h3>Daily Streak</h3>
+          <p>Complete at least one lesson or quiz every day to keep your streak alive.</p>
+          <button class="ghost" id="claim-streak">Claim Reward</button>
+          <div class="reward" id="streak-reward"></div>
+        </div>
+        <div class="quest-card">
+          <h3>Elemental Missions</h3>
+          <p>Earn XP by mastering specific groups, periods, and properties.</p>
+          <ul id="missions-list" class="mission-list"></ul>
+        </div>
+        <div class="quest-card">
+          <h3>Achievements</h3>
+          <p>Unlock badges by completing collections and challenges.</p>
+          <div class="badge-grid" id="badge-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Made with 🧪 chemistry love. Keep exploring and stay curious!</p>
+    </footer>
+  </div>
+
+  <div class="modal" id="element-modal" aria-hidden="true" role="dialog">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+      <div class="modal-body">
+        <div class="atom-visualizer">
+          <div id="atom-canvas"></div>
+          <div class="atom-controls">
+            <button data-action="rotate">Auto Rotate</button>
+            <button data-action="pause">Pause</button>
+            <button data-action="reset">Reset View</button>
+          </div>
+        </div>
+        <div class="element-details">
+          <h2 id="detail-name"></h2>
+          <p id="detail-summary"></p>
+          <div class="detail-grid">
+            <div><strong>Atomic Number:</strong> <span id="detail-number"></span></div>
+            <div><strong>Atomic Mass:</strong> <span id="detail-mass"></span></div>
+            <div><strong>Category:</strong> <span id="detail-category"></span></div>
+            <div><strong>Electron Shells:</strong> <span id="detail-shells"></span></div>
+            <div><strong>Discovery:</strong> <span id="detail-discovery"></span></div>
+            <div><strong>Common Uses:</strong> <span id="detail-uses"></span></div>
+          </div>
+          <div class="fun-fact">
+            <h3>Fun Fact</h3>
+            <p id="detail-fact"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="quiz-modal" aria-hidden="true" role="dialog">
+    <div class="modal-content quiz-content">
+      <button class="modal-close" id="quiz-close" aria-label="Close">×</button>
+      <div class="quiz-body">
+        <h2>Daily Quiz</h2>
+        <p id="quiz-question"></p>
+        <div class="quiz-options" id="quiz-options"></div>
+        <button class="primary" id="submit-answer">Submit</button>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
