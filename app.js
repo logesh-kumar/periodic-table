@@ -240,7 +240,7 @@ function bindUIActions() {
   });
 }
 
-async function openElementModal(element) {
+function openElementModal(element) {
   const modal = document.getElementById('element-modal');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
@@ -255,13 +255,8 @@ async function openElementModal(element) {
   document.getElementById('detail-uses').textContent = element.uses;
   document.getElementById('detail-fact').textContent = element.funFact;
 
-  try {
-    await setupAtomVisualizer(element);
-    registerReview(element);
-  } catch (error) {
-    console.error('Unable to initialize atom visualizer', error);
-    showAtomVisualizerError();
-  }
+  setupAtomVisualizer(element);
+  registerReview(element);
 }
 
 function closeElementModal() {
@@ -271,73 +266,9 @@ function closeElementModal() {
   disposeAtomVisualizer();
 }
 
-function loadScriptOnce(src) {
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src="${src}"]`);
-    if (existing) {
-      if (existing.dataset.loaded === 'true' || existing.readyState === 'complete') {
-        resolve();
-      } else {
-        existing.addEventListener('load', () => resolve(), { once: true });
-        existing.addEventListener('error', () => reject(new Error(`Failed to load script: ${src}`)), { once: true });
-      }
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = src;
-    script.async = true;
-    script.onload = () => {
-      script.dataset.loaded = 'true';
-      resolve();
-    };
-    script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
-    document.head.appendChild(script);
-  });
-}
-
-async function ensureThreeDependencies() {
-  if (THREE_NS && OrbitControlsClass) {
-    return { THREE: THREE_NS, OrbitControls: OrbitControlsClass };
-  }
-
-  if (window.THREE && window.THREE.OrbitControls) {
-    THREE_NS = window.THREE;
-    OrbitControlsClass = window.THREE.OrbitControls;
-    return { THREE: THREE_NS, OrbitControls: OrbitControlsClass };
-  }
-
-  if (!threeLoaderPromise) {
-    threeLoaderPromise = (async () => {
-      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js');
-      await loadScriptOnce('https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/OrbitControls.js');
-
-      THREE_NS = window.THREE;
-      OrbitControlsClass = window.THREE?.OrbitControls || window.OrbitControls;
-
-      if (!THREE_NS) {
-        throw new Error('Three.js library was not found after loading.');
-      }
-
-      if (!OrbitControlsClass) {
-        throw new Error('OrbitControls could not be initialized.');
-      }
-
-      return { THREE: THREE_NS, OrbitControls: OrbitControlsClass };
-    })().catch((error) => {
-      threeLoaderPromise = null;
-      throw error;
-    });
-  }
-
-  return threeLoaderPromise;
-}
-
-async function setupAtomVisualizer(element) {
+function setupAtomVisualizer(element) {
   const container = document.getElementById('atom-canvas');
   container.innerHTML = '';
-
-  const { THREE, OrbitControls } = await ensureThreeDependencies();
 
   const width = container.clientWidth;
   const height = container.clientHeight || 320;
@@ -353,7 +284,7 @@ async function setupAtomVisualizer(element) {
   camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
   camera.position.set(0, 12, 48);
 
-  controls = new OrbitControls(camera, renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.autoRotate = false;
@@ -448,10 +379,6 @@ function disposeAtomVisualizer() {
   scene = null;
   camera = null;
   controls = null;
-  const container = document.getElementById('atom-canvas');
-  if (container) {
-    container.innerHTML = '';
-  }
 }
 
 function animateScene() {
@@ -485,7 +412,6 @@ function handleResize() {
 
 function setupAtomControlButtons() {
   const controlsContainer = document.querySelector('.atom-controls');
-  if (!controlsContainer) return;
   controlsContainer.querySelector('[data-action="rotate"]').onclick = () => {
     autoRotate = !autoRotate;
   };
@@ -495,21 +421,9 @@ function setupAtomControlButtons() {
   controlsContainer.querySelector('[data-action="reset"]').onclick = () => {
     animationPaused = false;
     autoRotate = true;
-    if (scene) {
-      scene.rotation.set(0, 0, 0);
-    }
+    scene.rotation.set(0, 0, 0);
     controls?.reset();
   };
-}
-
-function showAtomVisualizerError() {
-  const container = document.getElementById('atom-canvas');
-  if (!container) return;
-  container.innerHTML = `
-    <div class="atom-error">
-      <p>We couldn't load the 3D atom right now. Please check your connection and try again.</p>
-    </div>
-  `;
 }
 
 function registerReview(element) {
